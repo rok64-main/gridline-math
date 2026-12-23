@@ -35,12 +35,33 @@ function show(games){
   status.textContent = games.length ? `${games.length} game(s) found` : 'No HTML files found in Games.';
 }
 
+// Backspace asks before leaving (but still deletes text in input boxes)
+function guard(win, tab){
+  win.addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.key !== 'Backspace' || t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+    e.preventDefault();
+    tab.close();   // the browser shows its own leave prompt
+  }, true);
+}
+// The browser's built-in prompt, shown whenever one of these tabs is closed
+function askBeforeLeaving(tab){
+  tab.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });
+}
+// Use the outer tab only if we're allowed to (not inside another site's frame)
+let host = window;
+try { window.top.document; host = window.top; } catch {}
+askBeforeLeaving(host);
+guard(window, host);
+
 async function open_(game){
   const tab = window.open('about:blank','_blank');   // open first so it isn't blocked
   if (!tab) { status.textContent = 'Allow pop-ups for this site, then try again.'; return; }
+  askBeforeLeaving(tab);
   const frame = tab.document.createElement('iframe');
   frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
   frame.allow = 'fullscreen; autoplay; gamepad';
+  frame.onload = () => { try { guard(frame.contentWindow, tab); } catch {} };
   frame.src = game.url;
   tab.document.body.style.margin = '0';
   tab.document.body.appendChild(frame);
