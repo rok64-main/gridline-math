@@ -73,23 +73,33 @@ $('answer').onkeydown = e => { if (e.key === 'Enter') check(); };
 $('login').onsubmit = e => {
   e.preventDefault();
   if ($('pass').value !== 'apple') { $('error').textContent = 'Wrong password. Please try again.'; return; }
-  const tab = window.open('about:blank', '_blank');
-  if (!tab) { $('error').textContent = 'Allow pop-ups for this site, then log in again.'; return; }
-  const frame = tab.document.createElement('iframe');
-  fetch('launcher.html').then(async r => {
-    if (!r.ok) throw 0;
-    const base = '<base href="' + r.url + '">';
-    const html = await r.text();
-    frame.srcdoc = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + base) : base + html;
-  }).catch(() => frame.srcdoc = '<p>Could not load the page.</p>');
-  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-  frame.allow = 'fullscreen; autoplay; gamepad';
-  tab.document.body.style.margin = '0';
-  tab.document.body.appendChild(frame);
+  if (!openLauncher()) { $('error').textContent = 'Allow pop-ups for this site, then log in again.'; return; }
   $('pass').value = '';
   $('error').textContent = '';
 };
 next();
+
+// Open the launcher right away. If the browser blocks it, open on the first click or key press.
+function openLauncher(){
+  const tab = window.open('about:blank', '_blank');
+  if (!tab) return false;
+  const frame = tab.document.createElement('iframe');
+  frame.src = new URL('launcher.html', location.href).href;
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+  frame.allow = 'fullscreen; autoplay; gamepad';
+  tab.document.body.style.margin = '0';
+  tab.document.body.appendChild(frame);
+  return true;
+}
+if (!openLauncher()) {
+  const retry = () => {
+    if (!openLauncher()) return;
+    removeEventListener('click', retry, true);
+    removeEventListener('keydown', retry, true);
+  };
+  addEventListener('click', retry, true);
+  addEventListener('keydown', retry, true);
+}
 </script>
 </body>
 </html>
