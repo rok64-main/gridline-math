@@ -39,15 +39,21 @@ function show(games){
 async function open_(game){
   const tab = window.open('about:blank','_blank');   // open first so it isn't blocked
   if (!tab) { status.textContent = 'Allow pop-ups for this site, then try again.'; return; }
-  const frame = tab.document.createElement('iframe');
-  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
-  frame.allow = 'fullscreen; autoplay; gamepad';
-  // games can't redirect the whole tab or open pop-ups
-  frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads';
-  frame.src = game.url;
-  tab.document.body.style.margin = '0';
-  tab.document.body.appendChild(frame);
-  leaveGuard(tab);
+  try {
+    const res = await fetch(game.url);
+    if (!res.ok) throw new Error('error ' + res.status);
+    let html = await res.text();
+    if (!/<base\s/i.test(html)) {          // keep the game's own base if it has one
+      const base = '<base href="' + game.url + '">';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + base) : base + html;
+    }
+    tab.document.open();
+    tab.document.write(html);
+    tab.document.close();
+    leaveGuard(tab);
+  } catch (e) {
+    tab.document.body.textContent = 'Could not load the game (' + e.message + ')';
+  }
 }
 
 function fromNames(names){
