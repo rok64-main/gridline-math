@@ -74,35 +74,12 @@ $('answer').onkeydown = e => { if (e.key === 'Enter') check(); };
 $('login').onsubmit = e => {
   e.preventDefault();
   if ($('pass').value !== 'apple') { $('error').textContent = 'Wrong password. Please try again.'; return; }
-  if (!openLauncher()) { $('error').textContent = 'Allow pop-ups for this site, then log in again.'; return; }
+  window.okToLeave = true;
+  location.href = 'launcher.html';
   $('pass').value = '';
   $('error').textContent = '';
 };
 next();
-
-// Open the launcher right away. If the browser blocks it, open on the first click or key press.
-function openLauncher(){
-  const tab = window.open('about:blank', '_blank');
-  if (!tab) return false;
-  const url = new URL('launcher.html', location.href).href;
-  fetch(url).then(async r => {
-    if (!r.ok) throw new Error('error ' + r.status);
-    const html = (await r.text()).replace(/<head[^>]*>/i, m => m + '<base href="' + url + '">');
-    tab.document.open();
-    tab.document.write(html);
-    tab.document.close();
-  }).catch(e => tab.document.body.textContent = 'Could not load the launcher (' + e.message + ')');
-  return true;
-}
-if (!openLauncher()) {
-  const retry = () => {
-    if (!openLauncher()) return;
-    removeEventListener('click', retry, true);
-    removeEventListener('keydown', retry, true);
-  };
-  addEventListener('click', retry, true);
-  addEventListener('keydown', retry, true);
-}
 </script>
 </body>
 </html>

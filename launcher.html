@@ -15,7 +15,7 @@ a{color:#9cc8ff}
 <h1>Game library</h1>
 <p id="status">Looking for games…</p>
 <div id="list"></div>
-<a href="index.html">Back to Gridline Math</a>
+<a href="index.html" onclick="window.okToLeave = true">Back to Gridline Math</a>
 
 <script src="leave.js"></script>
 <script>
@@ -36,24 +36,9 @@ function show(games){
   status.textContent = games.length ? `${games.length} game(s) found` : 'No HTML files found in Games.';
 }
 
-async function open_(game){
-  const tab = window.open('about:blank','_blank');   // open first so it isn't blocked
-  if (!tab) { status.textContent = 'Allow pop-ups for this site, then try again.'; return; }
-  try {
-    const res = await fetch(game.url);
-    if (!res.ok) throw new Error('error ' + res.status);
-    let html = await res.text();
-    if (!/<base\s/i.test(html)) {          // keep the game's own base if it has one
-      const base = '<base href="' + game.url + '">';
-      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + base) : base + html;
-    }
-    tab.document.open();
-    tab.document.write(html);
-    tab.document.close();
-    leaveGuard(tab);
-  } catch (e) {
-    tab.document.body.textContent = 'Could not load the game (' + e.message + ')';
-  }
+function open_(game){
+  window.okToLeave = true;
+  location.href = game.url;
 }
 
 function fromNames(names){

@@ -1,12 +1,13 @@
 // Backspace brings up the browser's "Leave site?" prompt. Text boxes still work normally.
 function leaveGuard(tab) {
-  const ask = e => { e.preventDefault(); e.returnValue = ''; };
+  tab.addEventListener('pageshow', () => tab.okToLeave = false);
+  const ask = e => { if (tab.okToLeave) return; e.preventDefault(); e.returnValue = ''; };
   const key = e => {
     const t = e.target;
     if (e.key !== 'Backspace' || t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
     e.preventDefault();
     if (tab.opener) tab.close();
-    else tab.location.href = 'about:blank';
+    else tab.history.back();
   };
   const attach = win => {
     try {
