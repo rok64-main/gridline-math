@@ -20,6 +20,7 @@ a{color:#9cc8ff}
 <script>
 const list = document.getElementById('list');
 const status = document.getElementById('status');
+const REPO = 'rok64-main/gridline-math';
 const page = new URL(document.baseURI);
 const isHtml = n => /\.html?$/i.test(n);
 
@@ -56,11 +57,8 @@ function fromNames(names){
 
 // GitHub Pages has no folder listings, so ask GitHub (public repos only)
 async function fromGitHub(){
-  const owner = page.hostname.split('.')[0];
-  const parts = page.pathname.split('/').slice(1, -1);
-  const repo = parts.shift() || page.hostname;
-  const path = [...parts, 'Games'].join('/');
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`);
+  const path = [...page.pathname.split('/').slice(1, -1), 'Games'].join('/');
+  const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`);
   if (!res.ok) throw 0;
   return fromNames((await res.json()).filter(f => f.type === 'file').map(f => f.name));
 }
@@ -83,9 +81,9 @@ async function fromListing(){
     .map(u => decodeURIComponent(u.pathname.split('/').pop())));
 }
 
-(page.hostname.endsWith('.github.io') ? fromGitHub() : fromFile().catch(fromListing))
+fromGitHub().catch(fromListing)
   .then(show)
-  .catch(() => status.textContent = 'Couldn’t read the Games folder. Run start.bat, or check your host.');
+  .catch(() => status.textContent = 'Couldn’t read the Games folder. Check the REPO line in launcher.html.');
 </script>
 </body>
 </html>
